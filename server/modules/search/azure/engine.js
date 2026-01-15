@@ -1,6 +1,6 @@
 const _ = require('lodash')
 const { SearchService, QueryType } = require('azure-search-client')
-const request = require('request-promise')
+const axios = require('axios')
 const { pipeline } = require('node:stream/promises')
 const { Transform } = require('node:stream')
 
@@ -102,24 +102,20 @@ module.exports = {
       if (results.result.value.length < 5) {
         // Using plain request, not yet available in library...
         try {
-          const suggestResults = await request({
-            uri: `https://${this.config.serviceName}.search.windows.net/indexes/${this.config.indexName}/docs/autocomplete`,
-            method: 'post',
-            qs: {
+          const suggestResults = await axios.post(`https://${this.config.serviceName}.search.windows.net/indexes/${this.config.indexName}/docs/autocomplete`, {
+              autocompleteMode: 'oneTermWithContext',
+              search: q,
+              suggesterName: 'suggestions'
+            }, {
+            params: {
               'api-version': '2017-11-11-Preview'
             },
             headers: {
               'api-key': this.config.adminKey,
               'Content-Type': 'application/json'
             },
-            json: true,
-            body: {
-              autocompleteMode: 'oneTermWithContext',
-              search: q,
-              suggesterName: 'suggestions'
-            }
           })
-          suggestions = suggestResults.value.map(s => s.queryPlusText)
+          suggestions = suggestResults.data.value.map(s => s.queryPlusText)
         } catch (err) {
           WIKI.logger.warn('Search Engine suggestion failure: ', err)
         }

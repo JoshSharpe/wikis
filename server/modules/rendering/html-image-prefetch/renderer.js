@@ -1,13 +1,11 @@
-const request = require('request-promise')
+const axios = require('axios')
 
 const prefetch = async (element) => {
   const url = element.attr(`src`)
   let response
   try {
-    response = await request({
-      method: `GET`,
-      url,
-      resolveWithFullResponse: true
+    response = await axios.get(url, {
+      responseType: 'arraybuffer'
     })
   } catch (err) {
     WIKI.logger.warn(`Failed to prefetch ${url}`)
@@ -15,7 +13,7 @@ const prefetch = async (element) => {
     return
   }
   const contentType = response.headers[`content-type`]
-  const image = Buffer.from(response.body).toString('base64')
+  const image = Buffer.from(response.data).toString('base64')
   element.attr('src', `data:${contentType};base64,${image}`)
   element.removeClass('prefetch-candidate')
 }
